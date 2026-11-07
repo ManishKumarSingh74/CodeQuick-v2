@@ -1,8 +1,10 @@
-const express = require("express")
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
-const app = express()
-const main = require("./config/db")
+const express = require("express");
 
+const app = express();
+const main = require("./config/db");
 const cookieParser = require('cookie-parser');
 const authRouter = require("./routes/userAuth")
 const redisClient = require("./config/redis")
@@ -10,11 +12,12 @@ const problemRouter = require('./routes/problemCreator')
 const submitRouter = require('./routes/submit')
 const aiRouter = require('./routes/aiChatting')
 const cors = require('cors')
-require('dotenv').config({ path: '../.env' });
+
 
 app.use(cors({
     origin: [
-        'https://codequick-v2-rhha.onrender.com'
+        'https://codequick-v2-rhha.onrender.com',
+        'http://localhost:5173'
     ],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
@@ -32,8 +35,9 @@ const initializeConnection = async () => {
     try {
         await Promise.all([main(), redisClient.connect()])
         console.log("Db is connected")
-        app.listen(process.env.PORT || 3000, () => {
-            console.log("Server listening at port number: " + 3000);
+        const PORT = process.env.PORT || 3000;
+        app.listen(PORT, () => {
+            console.log("Server listening at port number: " + PORT);
         })
 
     }

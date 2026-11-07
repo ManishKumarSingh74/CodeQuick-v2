@@ -4,6 +4,11 @@ const User = require("../models/user");
 
 const {getLanguageById,submitBatch,submitToken} = require("../utils/problemUtility");
 
+const extractErrorMessage = (test) => {
+  if (!test) return null;
+  return test.compile_output || test.stderr || test.message || test.status?.description || null;
+};
+
 const submitCode = async (req,res)=>{
    console.log("Submit Code called");
     
@@ -65,16 +70,16 @@ const submitCode = async (req,res)=>{
     for(const test of testResult){
         if(test.status_id==3){
            testCasesPassed++;
-           runtime = runtime+parseFloat(test.time)
-           memory = Math.max(memory,test.memory);
+           runtime = runtime+parseFloat(test.time || 0)
+           memory = Math.max(memory,test.memory || 0);
         }else{
           if(test.status_id==4){
-            status = 'error'
-            errorMessage = test.stderr
+            status = 'wrong'
+            if (!errorMessage) errorMessage = "Wrong Answer: Output did not match expected output";
           }
           else{
-            status = 'wrong'
-            errorMessage = test.stderr
+            status = 'error'
+            if (!errorMessage) errorMessage = extractErrorMessage(test);
           }
         }
     }
@@ -89,11 +94,8 @@ const submitCode = async (req,res)=>{
 
     await submittedResult.save();
     
-    // ProblemId ko insert karenge userSchema ke problemSolved mein if it is not persent there.
-    
-    // req.result == user Information
-
-    if(!req.result.problemSolved.includes(problemId)){
+    // ProblemId ko insert karenge userSchema ke problemSolved mein ONLY if status is accepted
+    if(status === 'accepted' && !req.result.problemSolved.includes(problemId)){
       req.result.problemSolved.push(problemId);
       await req.result.save();
     }
@@ -101,7 +103,8 @@ const submitCode = async (req,res)=>{
        
     }
     catch(err){
-      res.status(500).send("Internal Server Error "+ err);
+      console.error("submitCode error:", err);
+      res.status(500).json({ message: "Internal Server Error: " + err.message, error: err.message });
     }
 
 }
@@ -152,33 +155,33 @@ const runCode = async(req,res)=>{
     for(const test of testResult){
         if(test.status_id==3){
            testCasesPassed++;
-           runtime = runtime+parseFloat(test.time)
-           memory = Math.max(memory,test.memory);
+           runtime = runtime+parseFloat(test.time || 0);
+           memory = Math.max(memory,test.memory || 0);
         }else{
-          if(test.status_id==4){
-            status = false
-            errorMessage = test.stderr
-          }
-          else{
-            status = false
-            errorMessage = test.stderr
+          status = false;
+          if(!errorMessage){
+            if(test.status_id==4){
+              errorMessage = "Wrong Answer: Test case output does not match expected output";
+            } else {
+              errorMessage = extractErrorMessage(test);
+            }
           }
         }
     }
 
-   
-  
-   res.status(201).json({
-    success:status,
-    testCases: testResult,
-    runtime,
-    memory
-   });
-  
-      
+    res.status(200).json({
+      success: status,
+      testCases: testResult,
+      testCasesPassed,
+      totalTestCases: testResult.length,
+      errorMessage,
+      runtime: runtime.toFixed(3),
+      memory
+    });
    }
    catch(err){
-     res.status(500).send("Internal Server Error "+ err);
+     console.error("runCode error:", err);
+     res.status(500).json({ message: "Internal Server Error: " + err.message, error: err.message });
    }
 }
 

@@ -35,10 +35,13 @@ const TAB_ICONS = {
 };
 
 const TestCaseRow = ({ tc, index, passed }) => {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(!passed);
+
+  const statusDesc = tc.status?.description || (passed ? 'Passed' : 'Failed');
+  const errorText = tc.compile_output || tc.stderr || (tc.status_id && tc.status_id !== 3 && tc.status_id !== 4 ? tc.status?.description : null);
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+    <div className={`rounded-lg border overflow-hidden ${passed ? 'border-slate-200 bg-white' : 'border-rose-200 bg-rose-50/40'}`}>
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-slate-50 transition-colors"
@@ -54,8 +57,8 @@ const TestCaseRow = ({ tc, index, passed }) => {
             </svg>
           )}
           <span className="text-sm font-medium text-slate-700">Test case {index + 1}</span>
-          <span className={`text-xs font-semibold ${passed ? 'text-emerald-600' : 'text-rose-600'}`}>
-            {passed ? 'Passed' : 'Failed'}
+          <span className={`text-xs font-semibold px-2 py-0.5 rounded ${passed ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+            {statusDesc}
           </span>
         </div>
         <svg className={`w-4 h-4 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -66,16 +69,29 @@ const TestCaseRow = ({ tc, index, passed }) => {
         <div className="px-4 pb-4 font-mono text-sm space-y-2 border-t border-slate-100 pt-3">
           <div className="flex gap-2">
             <span className="text-slate-400 min-w-[80px]">Input:</span>
-            <span className="text-slate-700">{tc.stdin}</span>
+            <span className="text-slate-700 whitespace-pre-wrap">{tc.stdin ?? '(empty)'}</span>
           </div>
           <div className="flex gap-2">
             <span className="text-slate-400 min-w-[80px]">Expected:</span>
-            <span className="text-slate-700">{tc.expected_output}</span>
+            <span className="text-slate-700 whitespace-pre-wrap">{tc.expected_output ?? '(empty)'}</span>
           </div>
           <div className="flex gap-2">
             <span className="text-slate-400 min-w-[80px]">Output:</span>
-            <span className="text-slate-700">{tc.stdout}</span>
+            <span className={`${passed ? 'text-slate-700' : 'text-rose-600 font-semibold'} whitespace-pre-wrap`}>
+              {tc.stdout !== null && tc.stdout !== undefined && tc.stdout !== '' ? tc.stdout : '(no stdout)'}
+            </span>
           </div>
+          {errorText && (
+            <div className="mt-2 bg-slate-900 text-rose-300 p-3 rounded-lg overflow-x-auto whitespace-pre-wrap text-xs border border-rose-500/30">
+              <div className="font-bold text-rose-400 mb-1 flex items-center gap-1.5">
+                <svg className="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Error / Diagnostics:</span>
+              </div>
+              {errorText}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -184,9 +200,11 @@ const ProblemPage = () => {
       setActiveRightTab('testcase');
     } catch (error) {
       console.error('Error running code:', error);
+      const errMsg = error.response?.data?.errorMessage || error.response?.data?.message || error.response?.data || error.message || 'Internal server error';
       setRunResult({
         success: false,
-        error: 'Internal server error'
+        errorMessage: typeof errMsg === 'string' ? errMsg : JSON.stringify(errMsg),
+        testCases: []
       });
       setLoading(false);
       setActiveRightTab('testcase');
@@ -207,7 +225,13 @@ const ProblemPage = () => {
       setActiveRightTab('result');
     } catch (error) {
       console.error('Error submitting code:', error);
-      setSubmitResult(null);
+      const errMsg = error.response?.data?.errorMessage || error.response?.data?.message || error.response?.data || error.message || 'Submission failed';
+      setSubmitResult({
+        status: 'error',
+        errorMessage: typeof errMsg === 'string' ? errMsg : JSON.stringify(errMsg),
+        testCasesPassed: 0,
+        testCasesTotal: 0
+      });
       setLoading(false);
       setActiveRightTab('result');
     }
@@ -533,15 +557,30 @@ const ProblemPage = () => {
                     </div>
                   ) : (
                     <div>
-                      <h4 className="font-bold text-lg text-rose-700 mb-4 flex items-center gap-2">
+                      <h4 className="font-bold text-lg text-rose-700 mb-3 flex items-center gap-2">
                         <span className="text-2xl">❌</span>
-                        Error
+                        {runResult.errorMessage ? 'Execution / Compilation Failed' : 'Some test cases failed'}
                       </h4>
-                      <div className="space-y-2">
-                        {runResult.testCases.map((tc, i) => (
-                          <TestCaseRow key={i} tc={tc} index={i} passed={tc.status_id == 3} />
-                        ))}
-                      </div>
+
+                      {runResult.errorMessage && (
+                        <div className="mb-4 bg-slate-950 text-rose-300 border border-rose-500/30 p-4 rounded-xl font-mono text-xs overflow-x-auto whitespace-pre-wrap shadow-inner">
+                          <div className="font-bold text-rose-400 mb-1 flex items-center gap-1.5">
+                            <svg className="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Error Output / Diagnostics:</span>
+                          </div>
+                          {runResult.errorMessage}
+                        </div>
+                      )}
+
+                      {runResult.testCases && runResult.testCases.length > 0 && (
+                        <div className="space-y-2">
+                          {runResult.testCases.map((tc, i) => (
+                            <TestCaseRow key={i} tc={tc} index={i} passed={tc.status_id == 3} />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -589,13 +628,26 @@ const ProblemPage = () => {
                     </div>
                   ) : (
                     <div>
-                      <h4 className="font-bold text-2xl text-rose-700 mb-6 flex items-center gap-3">
+                      <h4 className="font-bold text-2xl text-rose-700 mb-3 flex items-center gap-3">
                         <span className="text-4xl">❌</span>
-                        {submitResult.error}
+                        {submitResult.status === 'wrong' ? 'Wrong Answer' : (submitResult.status === 'error' ? 'Submission / Compilation Error' : (submitResult.status || 'Submission Failed'))}
                       </h4>
+
+                      {(submitResult.errorMessage || submitResult.error) && (
+                        <div className="mb-4 bg-slate-950 text-rose-300 border border-rose-500/30 p-4 rounded-xl font-mono text-xs overflow-x-auto whitespace-pre-wrap shadow-inner">
+                          <div className="font-bold text-rose-400 mb-1 flex items-center gap-1.5">
+                            <svg className="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Error Output / Diagnostics:</span>
+                          </div>
+                          {submitResult.errorMessage || submitResult.error}
+                        </div>
+                      )}
+
                       <div className="bg-white p-4 rounded-lg border border-rose-200">
                         <p className="text-sm text-slate-400 mb-2">Test Cases Passed</p>
-                        <p className="text-2xl font-bold text-rose-700">{submitResult.passedTestCases}/{submitResult.totalTestCases}</p>
+                        <p className="text-2xl font-bold text-rose-700">{submitResult.testCasesPassed ?? submitResult.passedTestCases ?? 0}/{submitResult.testCasesTotal ?? submitResult.totalTestCases ?? 0}</p>
                       </div>
                     </div>
                   )}

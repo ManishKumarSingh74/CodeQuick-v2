@@ -298,6 +298,7 @@
 
 // export default AdminPanel;
 
+import { useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -338,10 +339,16 @@ const problemSchema = z.object({
 
 function AdminPanel() {
   const navigate = useNavigate();
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiSuccess, setAiSuccess] = useState('');
+
   const {
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors }
   } = useForm({
     resolver: zodResolver(problemSchema),
@@ -377,14 +384,58 @@ function AdminPanel() {
     name: 'hiddenTestCases'
   });
 
+  const handleGenerateWithAi = async () => {
+    if (!aiPrompt.trim()) {
+      setAiError('Please enter a problem description or topic prompt first.');
+      return;
+    }
+    setAiError('');
+    setAiSuccess('');
+    setIsGenerating(true);
+
+    try {
+      const res = await axiosClient.post('/problem/generate-ai', {
+        description: aiPrompt.trim()
+      });
+
+      const generated = res.data;
+      if (generated) {
+        reset({
+          title: generated.title || '',
+          description: generated.description || '',
+          difficulty: generated.difficulty || 'medium',
+          tags: generated.tags || 'array',
+          visibleTestCases: generated.visibleTestCases || [],
+          hiddenTestCases: generated.hiddenTestCases || [],
+          startCode: generated.startCode || [
+            { language: 'C++', initialCode: '' },
+            { language: 'Java', initialCode: '' },
+            { language: 'JavaScript', initialCode: '' }
+          ],
+          referenceSolution: generated.referenceSolution || [
+            { language: 'C++', completeCode: '' },
+            { language: 'Java', completeCode: '' },
+            { language: 'JavaScript', completeCode: '' }
+          ]
+        });
+        setAiSuccess('Problem generated successfully! All fields below have been populated. Review and edit as needed before creating.');
+      }
+    } catch (err) {
+      console.error(err);
+      setAiError(err.response?.data?.message || err.message || 'Failed to generate problem with AI.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const onSubmit = async (data) => {
-    console.log(data)
     try {
       await axiosClient.post('/problem/create', data);
       alert('Problem created successfully!');
       navigate('/');
     } catch (error) {
-      alert(`Error: ${error.response?.data?.message || error.message}`);
+      const msg = error.response?.data?.message || error.response?.data || error.message;
+      alert(`Error creating problem:\n${msg}`);
     }
   };
 
@@ -423,6 +474,85 @@ function AdminPanel() {
         </div>
 
         <div onSubmit={handleSubmit(onSubmit)} className="space-y-6 max-w-6xl">
+          {/* AI Generator Card */}
+          <div className="bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900/40 backdrop-blur-xl rounded-2xl border border-purple-500/30 p-8 shadow-xl shadow-purple-950/20">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-md shadow-purple-500/30">
+                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                    Generate Problem with AI
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                      Gemini Powered
+                    </span>
+                  </h2>
+                  <p className="text-slate-400 text-sm mt-0.5">
+                    Describe your problem idea or paste rough notes. AI will automatically generate the title, formatted description, visible & hidden test cases, starter code, and reference solutions.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <textarea
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder="e.g. Create a problem to find the longest palindromic substring in a given string. Include constraints and comprehensive edge cases."
+                rows={3}
+                disabled={isGenerating}
+                className="w-full bg-slate-900/70 border border-purple-500/30 rounded-xl px-4 py-3 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 transition-all resize-y"
+              />
+
+              {aiError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
+                  <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>{aiError}</span>
+                </div>
+              )}
+
+              {aiSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+                  <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>{aiSuccess}</span>
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleGenerateWithAi}
+                  disabled={isGenerating}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold shadow-lg shadow-purple-600/30 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isGenerating ? (
+                    <>
+                      <svg className="animate-spin w-5 h-5 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      <span>Generating with Gemini...</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                      <span>Auto-Generate Problem</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Basic Information */}
           <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-8">
             <div className="flex items-center gap-3 mb-6">
