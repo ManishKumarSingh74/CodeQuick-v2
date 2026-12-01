@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 
-const CodeQuickLogo = ({ className = "", width = 40, height = 40 }) => {
+const CodeQuickLogo = ({ className = "", width = 40, height = 40, fromColor = "#EA580C", toColor = "#F97316" }) => {
   const gradId = useId().replace(/:/g, '');
   const glowId = useId().replace(/:/g, '');
 
@@ -15,8 +15,8 @@ const CodeQuickLogo = ({ className = "", width = 40, height = 40 }) => {
     >
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#34D399" />
-          <stop offset="100%" stopColor="#06B6D4" />
+          <stop offset="0%" stopColor={fromColor} />
+          <stop offset="100%" stopColor={toColor} />
         </linearGradient>
         <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="1.5" result="blur" />

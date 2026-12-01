@@ -1,2 +1,17 @@
 @import "tailwindcss";
 @plugin "daisyui";
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+.cq-error-line-highlight {
+  background-color: rgba(244, 63, 94, 0.14);
+  border-left: 3px solid #e11d48;
+}

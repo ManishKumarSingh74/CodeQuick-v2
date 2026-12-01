@@ -34,8 +34,8 @@ const register =async (req,res)=>{
         res.cookie('token',token,{
             maxAge:60*60*1000,
             httpOnly: true,
-            //secure: true,
-            //sameSite: 'none'
+            secure: true,
+            sameSite: 'none'
         })
         
         res.status(201).json({
@@ -80,8 +80,8 @@ const login = async(req,res)=>{
     res.cookie("token",token,{
         maxAge:60*60*1000,
         httpOnly: true,
-        //secure: true,
-        //sameSite: 'none'
+        secure: true,
+        sameSite: 'none'
     })
     res.status(201).json({
             user:reply,

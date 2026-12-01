@@ -1,24 +1,24 @@
-import React, { useEffect } from 'react'
-import { useForm } from "react-hook-form"
+import React, { useEffect, useState } from 'react';
+import { useForm } from "react-hook-form";
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { registerUser,clearError } from '../authSlice';
+import { useNavigate, Link } from 'react-router-dom';
+import { registerUser, clearError } from '../authSlice';
 import CodeQuickLogo from '../components/CodeQuickLogo';
-import { Link } from 'react-router-dom';
+import { User, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 
 const signupSchema = z.object({
-  firstName: z.string().nonempty("First name is required").min(3, "Name should contain at least 3 char"),
-  emailId: z.string().nonempty("Email is required").email(),
-  password: z.string().nonempty("Password is required").min(8, "password is too weak")
-})
+  firstName: z.string().nonempty("First name is required").min(3, "Name should contain at least 3 characters"),
+  emailId: z.string().nonempty("Email is required").email("Please enter a valid email address"),
+  password: z.string().nonempty("Password is required").min(8, "Password must be at least 8 characters")
+});
 
 const Signup = () => {
-  const dispatch = useDispatch()
-  const navigate = useNavigate()
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { isAuthenticated, loading, error } = useSelector((state) => state.auth);
-  const [showPassword, setShowPassword] = React.useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -26,7 +26,7 @@ const Signup = () => {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(signupSchema),
-  })
+  });
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -34,192 +34,151 @@ const Signup = () => {
     }
   }, [isAuthenticated, navigate]);
 
-   useEffect(() => {
-     dispatch(clearError());
-   }, [dispatch]);
+  useEffect(() => {
+    dispatch(clearError());
+  }, [dispatch]);
 
   const onSubmit = (data) => {
-    dispatch(registerUser(data))
-  }
+    dispatch(registerUser(data));
+  };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-4">
-      {/* Background decorative elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/[0.06] rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-slate-200/40 rounded-full blur-3xl"></div>
-      </div>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-900 p-4 relative overflow-hidden font-sans selection:bg-emerald-500/20 selection:text-emerald-900">
+      {/* Subtle Ambient Radial Lights */}
+      <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-emerald-500/5 blur-[130px] pointer-events-none" />
 
       <div className="w-full max-w-md relative z-10">
-        {/* Logo/Brand Section */}
+        {/* Brand Header */}
         <div className="text-center mb-8">
-          <div className="flex justify-center mb-6">
-            <CodeQuickLogo width={72} height={72} />
-          </div>
-          <h1 className="text-4xl font-black font-mono italic tracking-tighter text-slate-900 mb-2 -ml-2">
-            JOIN CODE<span className="text-emerald-600">QUICK</span>
+          <Link to="/" className="inline-flex justify-center mb-4 group">
+            <CodeQuickLogo width={56} height={56} className="group-hover:scale-105 transition-transform drop-shadow-[0_0_15px_rgba(16,185,129,0.3)]" />
+          </Link>
+          <h1 className="text-2xl font-black font-mono tracking-tight text-slate-900">
+            Create CODE<span className="text-emerald-600">QUICK</span> Account
           </h1>
-          <p className="text-slate-500">Start your coding journey today.</p>
+          <p className="text-xs text-slate-500 mt-1.5 font-mono">
+            Get instant access to algorithms, runtimes, and doubt tutor
+          </p>
         </div>
 
-        {/* Main Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-          <div className="p-8">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6 text-center">Create Account</h2>
+        {/* Auth Card */}
+        <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xl shadow-slate-200/50 p-6 sm:p-8">
+          {error && (
+            <div className="mb-6 p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-800">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>{typeof error === 'string' ? error : JSON.stringify(error)}</span>
+            </div>
+          )}
 
-            {error && (
-              <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-3">
-                <svg className="w-5 h-5 text-rose-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span className="text-rose-600 text-sm">{error}</span>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {/* First Name Field */}
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-slate-600 font-semibold mb-1.5">
+                Developer Name
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="e.g. Alex"
+                  className={`w-full bg-slate-50 border ${errors.firstName ? 'border-rose-400' : 'border-slate-300'} rounded-xl pl-10 pr-4 py-2.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all`}
+                  {...register("firstName")}
+                />
               </div>
-            )}
+              {errors.firstName && (
+                <p className="text-rose-600 text-[11px] font-mono mt-1 flex items-center gap-1">
+                  <span>•</span>
+                  <span>{errors.firstName?.message}</span>
+                </p>
+              )}
+            </div>
 
-            <div onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-              {/* First Name Field */}
-              <div>
-                <label className="block text-slate-700 text-sm font-medium mb-2">
-                  First Name
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                  </div>
-                  <input
-                    {...register("firstName")}
-                    placeholder="Enter your first name"
-                    className={`w-full bg-slate-50 border ${errors.firstName ? 'border-rose-300' : 'border-slate-200'} rounded-xl px-4 py-3 pl-12 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition-all`}
-                  />
-                </div>
-                {errors.firstName && (
-                  <p className="text-rose-500 text-sm mt-2 flex items-center gap-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    {errors.firstName?.message}
-                  </p>
-                )}
+            {/* Email Field */}
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-slate-600 font-semibold mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
+                  placeholder="developer@example.com"
+                  className={`w-full bg-slate-50 border ${errors.emailId ? 'border-rose-400' : 'border-slate-300'} rounded-xl pl-10 pr-4 py-2.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all`}
+                  {...register("emailId")}
+                />
               </div>
+              {errors.emailId && (
+                <p className="text-rose-600 text-[11px] font-mono mt-1 flex items-center gap-1">
+                  <span>•</span>
+                  <span>{errors.emailId?.message}</span>
+                </p>
+              )}
+            </div>
 
-              {/* Email Field */}
-              <div>
-                <label className="block text-slate-700 text-sm font-medium mb-2">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                  <input
-                    {...register("emailId")}
-                    placeholder="Enter your email"
-                    className={`w-full bg-slate-50 border ${errors.emailId ? 'border-rose-300' : 'border-slate-200'} rounded-xl px-4 py-3 pl-12 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition-all`}
-                  />
-                </div>
-                {errors.emailId && (
-                  <p className="text-rose-500 text-sm mt-2 flex items-center gap-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    {errors.emailId?.message}
-                  </p>
-                )}
+            {/* Password Field */}
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-slate-600 font-semibold mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  {...register("password")}
+                  type={showPassword ? "text" : "password"}
+                  placeholder="At least 8 characters"
+                  className={`w-full bg-slate-50 border ${errors.password ? 'border-rose-400' : 'border-slate-300'} rounded-xl pl-10 pr-10 py-2.5 text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
+              {errors.password && (
+                <p className="text-rose-600 text-[11px] font-mono mt-1 flex items-center gap-1">
+                  <span>•</span>
+                  <span>{errors.password?.message}</span>
+                </p>
+              )}
+            </div>
 
-              {/* Password Field */}
-              <div>
-                <label className="block text-slate-700 text-sm font-medium mb-2">
-                  Password
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                  </div>
-                  <input
-                    {...register("password")}
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Create a strong password"
-                    className={`w-full bg-slate-50 border ${errors.password ? 'border-rose-300' : 'border-slate-200'} rounded-xl px-4 py-3 pl-12 pr-12 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition-all`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
-                  >
-                    {showPassword ? (
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                      </svg>
-                    ) : (
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-                {errors.password && (
-                  <p className="text-rose-500 text-sm mt-2 flex items-center gap-1">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    {errors.password?.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Submit Button */}
+            {/* Submit Button */}
+            <div className="pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                onClick={handleSubmit(onSubmit)}
-                className="w-full mt-6 px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-500 shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs font-mono uppercase tracking-wider shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
-                    <span className="inline-block animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></span>
-                    Creating account...
+                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Creating account...</span>
                   </>
                 ) : (
                   <>
-                    Create Account
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                    </svg>
+                    <span>Register Account</span>
+                    <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>
             </div>
-          </div>
+          </form>
 
-          {/* Footer */}
-          <div className="px-8 py-6 bg-slate-50 border-t border-slate-200">
-            <p className="text-center text-slate-500 text-sm">
+          {/* Switch to Sign In */}
+          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-600">
               Already have an account?{' '}
-              <Link to="/login" className="text-emerald-600 hover:text-emerald-700 font-semibold transition-colors">
+              <Link to="/login" className="text-emerald-700 hover:text-emerald-800 font-semibold underline underline-offset-4">
                 Sign in
               </Link>
             </p>
           </div>
         </div>
-
-        {/* Additional Info */}
-        <p className="text-center text-slate-400 text-sm mt-6">
-          By signing up, you agree to our{' '}
-          <a href="#" className="text-slate-500 hover:text-slate-700 transition-colors">Terms of Service</a>
-          {' '}and{' '}
-          <a href="#" className="text-slate-500 hover:text-slate-700 transition-colors">Privacy Policy</a>
-        </p>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default Signup
+export default Signup;
