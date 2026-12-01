@@ -2,6 +2,7 @@ const {getLanguageById,submitBatch,submitToken} = require('../utils/problemUtili
 const Problem = require("../models/problem")
 const Submission = require("../models/submissions")
 const User = require('../models/user')
+const { generateProblemWithGemini } = require("../utils/aiProblemGenerator")
 
 const createProblem =async (req,res)=>{
 
@@ -39,10 +40,16 @@ const submissions = visibleTestCases.map(testcase => ({
         
          for(const test of testResult){
             if(test.status_id!=3){
-                description = test?.status;
-                return res.status(400).send(`Error Occured: ${description}`);
-                }
+                const errDetail = test.compile_output || test.stderr || test.message || test.status?.description || "Execution failed";
+                const statusDesc = test.status?.description || "Test Failed";
+                return res.status(400).json({
+                  message: `Reference solution for ${language} failed (${statusDesc}):\n${errDetail}`,
+                  error: errDetail,
+                  language,
+                  status: statusDesc
+                });
             }
+         }
         }
 
         const userProblem = await Problem.create({
@@ -223,4 +230,28 @@ const solvedAllProblembyUser =  async(req,res)=>{
     }
 }
 
-module.exports = {createProblem,updateProblem,deleteProblem,getProblemById,getAllProblem,submittedProblem,solvedAllProblembyUser};
+const generateAiProblem = async (req, res) => {
+  const { description } = req.body;
+  if (!description || description.trim() === "") {
+    return res.status(400).json({ message: "Problem description or prompt is required" });
+  }
+
+  try {
+    const generatedProblem = await generateProblemWithGemini(description);
+    return res.status(200).json(generatedProblem);
+  } catch (err) {
+    console.error("AI Problem Generation Error:", err);
+    return res.status(500).json({ message: err.message || "Failed to generate problem with AI" });
+  }
+};
+
+module.exports = {
+  createProblem,
+  updateProblem,
+  deleteProblem,
+  getProblemById,
+  getAllProblem,
+  submittedProblem,
+  solvedAllProblembyUser,
+  generateAiProblem
+};
